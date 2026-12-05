@@ -12,6 +12,7 @@ import type { RegroupSpeed } from '../data/model';
 import { type Region, tankZoom } from './arrange';
 import type { Rect } from './territory';
 import { TANK_HEIGHT, TANK_PAD, TANK_WIDTH, tankSize } from './constants';
+import { HOLD_SECONDS } from './play';
 import { type SceneFish, type SceneLabels, TankScene } from './scene';
 
 /** Where the tank's art pixels sit inside the tank slot, in UI pixels. */
@@ -317,9 +318,19 @@ export function Tank({
         };
       };
 
-      // A press on a fish selects it on release, or becomes a drag once it moves.
+      // A press on a fish selects it on release, becomes a drag once it moves,
+      // or, held still a moment, becomes play (src/tank/play.ts): the fish
+      // wiggles until let go, and letting go doesn't select it.
       let press: { id?: string; x: number; y: number; pointer: number } | undefined;
       let dragging = false;
+      let playing = false;
+      let holdTimer: ReturnType<typeof setTimeout> | undefined;
+      const endPlay = () => {
+        clearTimeout(holdTimer);
+        holdTimer = undefined;
+        if (playing) scene.stopPlay();
+        playing = false;
+      };
       let overPen: string | undefined;
 
       const setOverPen = (penId: string | undefined) => {
@@ -338,12 +349,22 @@ export function Tank({
         const { x, y } = toArt(e);
         press = { id: scene.fishAt(Math.floor(x), Math.floor(y)), x, y, pointer: e.pointerId };
         dragging = false;
+        endPlay();
+        const held = press;
+        if (held.id) {
+          holdTimer = setTimeout(() => {
+            if (press !== held || dragging || !held.id) return;
+            playing = true;
+            scene.play(held.id);
+          }, HOLD_SECONDS * 1000);
+        }
         canvas.setPointerCapture(e.pointerId);
       };
       const onMove = (e: PointerEvent) => {
         const { x, y } = toArt(e);
         if (press && press.pointer === e.pointerId) {
           if (!dragging && press.id && Math.hypot(x - press.x, y - press.y) >= DRAG_START) {
+            endPlay();
             dragging = true;
             scene.setHovered(undefined);
             scene.startDrag(press.id, press.x, press.y);
@@ -364,6 +385,11 @@ export function Tank({
         if (!press || press.pointer !== e.pointerId) return;
         const { id } = press;
         press = undefined;
+        if (playing) {
+          endPlay();
+          return;
+        }
+        endPlay();
         if (dragging && id) {
           dragging = false;
           const { x, y } = toArt(e);
@@ -390,6 +416,7 @@ export function Tank({
         }
       };
       const onCancel = () => {
+        endPlay();
         if (dragging) scene.endDrag();
         press = undefined;
         dragging = false;
@@ -409,6 +436,9 @@ export function Tank({
         if (e.cancelable) e.preventDefault();
       };
       canvas.addEventListener('touchend', onTouchEnd, { passive: false });
+      // A long press is play: no context menu (right-click or a held finger).
+      const onContextMenu = (e: Event) => e.preventDefault();
+      canvas.addEventListener('contextmenu', onContextMenu);
 
       cleanup = () => {
         observer.disconnect();
@@ -419,6 +449,8 @@ export function Tank({
         canvas.removeEventListener('pointercancel', onCancel);
         canvas.removeEventListener('pointerleave', onLeave);
         canvas.removeEventListener('touchend', onTouchEnd);
+        canvas.removeEventListener('contextmenu', onContextMenu);
+        clearTimeout(holdTimer);
         scene.destroy();
         target.destroy(true);
         sceneRef.current = undefined;

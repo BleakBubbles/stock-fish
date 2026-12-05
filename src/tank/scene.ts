@@ -33,6 +33,7 @@ import {
   sprinkle,
   stepPellets,
 } from './food';
+import { heartsBetween, wiggleOffset } from './play';
 import {
   type Drop,
   type Ripple,
@@ -271,6 +272,8 @@ export class TankScene {
   private readonly heartLayer = new Graphics();
   /** Sharks that have eaten from this sprinkle (one heart each). */
   private readonly ate = new Set<string>();
+  /** The shark being played with (tapped and held), and for how long. */
+  private playing?: { id: string; clock: number };
   private groupOutline?: Rect;
   /**
    * Where fish were when their pen was hidden, so they come back to the same
@@ -680,6 +683,29 @@ export class TankScene {
     this.layoutLabels();
   }
 
+  /** Tap and hold (src/tank/play.ts): the shark stays put and wiggles, with hearts. */
+  play(id: string): void {
+    const node = this.fish.get(id);
+    if (!node || node.swim.leaving || this.dozing) return;
+    this.playing = { id, clock: 0 };
+    this.addHearts(node, heartsBetween(-1, 0));
+  }
+
+  /** Let go of the shark played with: it swims on from where it is. */
+  stopPlay(): void {
+    const node = this.playing ? this.fish.get(this.playing.id) : undefined;
+    this.playing = undefined;
+    if (node) this.place(node);
+  }
+
+  /** Hearts rising from a shark's head (where its mouth is). */
+  private addHearts(node: FishNode, count: number): void {
+    const mouth = mouthOf(node.swim);
+    for (let i = 0; i < count; i++) {
+      this.hearts.push({ x: Math.round(mouth.x) - 2, y: Math.round(node.swim.y), age: 0 });
+    }
+  }
+
   /** Let go: the fish swims into whatever region it now belongs to. */
   endDrag(): void {
     const id = this.drag?.id;
@@ -695,7 +721,9 @@ export class TankScene {
    * it's the one tapped or held.
    */
   private faceOf(id: string, node: FishNode): Face {
-    if (id === this.selected || id === this.drag?.id) return node.spec.mood;
+    if (id === this.selected || id === this.drag?.id || id === this.playing?.id) {
+      return node.spec.mood;
+    }
     if (this.dozing) return 'sleeping';
     // Food wakes those it's for, even on a closed market, until it's gone.
     if (foodFor(this.food, id).length) return node.spec.mood;
@@ -825,6 +853,13 @@ export class TankScene {
       );
       this.showFrame(node, id);
       if (id === this.drag?.id) continue;
+      if (id === this.playing?.id) {
+        const from = this.playing.clock;
+        this.playing.clock += dt;
+        this.addHearts(node, heartsBetween(from, this.playing.clock));
+        this.place(node, wiggleOffset(this.playing.clock));
+        continue;
+      }
       // Asleep, everything happens slowly: drifting down, and drifting about.
       const pace = (sleeping ? SLEEP_SPEED : 1) * this.swimPace;
       const hurry = REGROUP_SPEEDUP[this.regroupSpeed];
@@ -906,7 +941,7 @@ export class TankScene {
 
   /** What the tail should be doing, from what the fish is doing. */
   private motionOf(id: string, node: FishNode, sleeping: boolean): TailMotion {
-    if (id === this.drag?.id) return 'held';
+    if (id === this.drag?.id || id === this.playing?.id) return 'held';
     if (sleeping) return 'asleep';
     if (node.swim.pause > 0) return 'rest';
     return node.swim.hurry || node.swim.leaving ? 'hurry' : 'swim';
@@ -942,7 +977,7 @@ export class TankScene {
       this.food = this.food.filter((p) => p !== target);
       if (!this.ate.has(id)) {
         this.ate.add(id);
-        this.hearts.push({ x: Math.round(mouth.x) - 2, y: Math.round(node.swim.y), age: 0 });
+        this.addHearts(node, 1);
       }
     }
     return true;
@@ -1000,8 +1035,8 @@ export class TankScene {
   }
 
   /** Snap to whole art pixels; mirror (never rotate) to face left. */
-  private place(node: FishNode): void {
-    const x = Math.round(node.swim.x);
+  private place(node: FishNode, shimmy = 0): void {
+    const x = Math.round(node.swim.x) + shimmy;
     const y = Math.round(node.swim.y);
     const left = node.swim.facing === -1;
     node.container.scale.x = left ? -1 : 1;
@@ -1059,6 +1094,7 @@ export class TankScene {
     node.container.destroy({ children: true });
     node.labelGroup.destroy({ children: true });
     this.fish.delete(id);
+    if (this.playing?.id === id) this.playing = undefined;
   }
 
   /** Topmost fish under an art-pixel point (bounding box plus a little slop), if any. */

@@ -120,7 +120,11 @@ built, the rest isn't yet.
   belongs to each fish (each holding): a new one starts at zero, a part moved to another pen keeps
   a copy, and two that merge keep the stronger. A streak counter may show for fun, but breaking it
   is never punished.
-- **Play:** tap and hold a fish and it wiggles, with a little heart; later, toys to chase.
+- **Play:** tap and hold a fish and it wiggles, with a little heart; later, toys to chase. Built:
+  held still for a moment, the fish stops, shimmies side to side with its tail wagging fast, and
+  a heart rises (another every second and a half while held). Letting go doesn't open its details;
+  moving the pointer turns it into a drag as before. Play counts for nothing (bond is feeding) and
+  never changes the face.
 - **Unlocks from bond** add fun, never access to information: a morning bell for the tank (waking
   it with a chime and an animation, the "auto-petter" of Stardew Valley), an auto-feeder, toys,
   decorations, patterns on the fish, later accessories. Nothing depends on returns.
