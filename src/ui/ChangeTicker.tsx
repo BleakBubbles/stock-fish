@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { UpColour } from '../data/model';
 import { useSettings } from '../data/store';
 import { direction, directionIcon, directionTone } from './change';
 import { PixelIcon } from './pixel/PixelIcon';
@@ -13,12 +14,15 @@ export function ChangeTicker({
   change,
   text,
   size = 1,
+  upColour,
 }: {
   change: number;
   text: string;
   size?: 1 | 2;
+  /** Which colour means up, in place of the user's setting (for showing the choices). */
+  upColour?: UpColour;
 }) {
-  const tone = useChangeTone(change);
+  const tone = useChangeTone(change, upColour);
   const icon = directionIcon(direction(change));
   return (
     <span className={size === 2 ? 'change-ticker is-big' : 'change-ticker'}>
@@ -28,9 +32,9 @@ export function ChangeTicker({
   );
 }
 
-function useChangeTone(change: number) {
+function useChangeTone(change: number, upColour?: UpColour) {
   const settings = useSettings();
-  return directionTone(direction(change), settings?.upColour);
+  return directionTone(direction(change), upColour ?? settings?.upColour);
 }
 
 /**

@@ -72,7 +72,8 @@ export function PixelChoice<T extends string>({
   onChange,
 }: {
   label: string;
-  options: readonly { value: T; label: string }[];
+  /** `content` shows pixel content in place of the label (still the option's name). */
+  options: readonly { value: T; label: string; content?: ReactNode }[];
   value: T;
   onChange: (value: T) => void;
 }) {
@@ -82,6 +83,7 @@ export function PixelChoice<T extends string>({
         <PixelButton
           key={o.value}
           label={o.label}
+          body={o.content}
           role="radio"
           aria-checked={o.value === value}
           active={o.value === value}

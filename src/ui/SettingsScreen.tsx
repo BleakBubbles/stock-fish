@@ -1,6 +1,12 @@
 import { type FormEvent, useState } from 'react';
 import { type Backup, exportBackup, restoreBackup, validateBackup } from '../data/backup';
-import { type ProviderId, REGROUP_SPEEDS, type RegroupSpeed, type Settings } from '../data/model';
+import {
+  type ProviderId,
+  REGROUP_SPEEDS,
+  type RegroupSpeed,
+  type Settings,
+  type UpColour,
+} from '../data/model';
 import {
   PROVIDERS,
   type KeyTestResult,
@@ -11,7 +17,8 @@ import { normalizeCurrency } from '../data/currency';
 import { db, repo, useSettings } from '../data/store';
 import { useHomeCurrency, useMarketEntries, useRefreshPlan } from '../data/useMarket';
 import { downloadText } from './files';
-import { formatInterval } from './format';
+import { ChangeTicker } from './ChangeTicker';
+import { formatChangeRatio, formatInterval } from './format';
 import { promptInstall, useInstallState } from './install';
 import { PixelButton } from './pixel/PixelButton';
 import { PixelInput } from './pixel/PixelInput';
@@ -203,13 +210,27 @@ function ChangeColourSettings({ settings }: { settings: Settings }) {
       <PixelChoice
         label="Rising prices are"
         options={[
-          { value: 'green', label: 'Green up, red down' },
-          { value: 'red', label: 'Red up, green down' },
+          {
+            value: 'green',
+            label: 'Green up, red down',
+            content: <PriceSample upColour="green" />,
+          },
+          { value: 'red', label: 'Red up, green down', content: <PriceSample upColour="red" /> },
         ]}
         value={settings.upColour ?? 'green'}
         onChange={(v) => void repo.saveSettings({ upColour: v === 'red' ? 'red' : undefined })}
       />
     </div>
+  );
+}
+
+/** A rise and a fall as a price strip shows them, in one choice of colours. */
+function PriceSample({ upColour }: { upColour: UpColour }) {
+  return (
+    <>
+      <ChangeTicker change={1} text={formatChangeRatio(0.012)} upColour={upColour} />
+      <ChangeTicker change={-1} text={formatChangeRatio(-0.008)} upColour={upColour} />
+    </>
   );
 }
 

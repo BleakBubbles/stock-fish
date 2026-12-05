@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { type IconName, PixelIcon } from './PixelIcon';
 import { PixelText } from './PixelText';
 
@@ -11,6 +11,8 @@ interface Props extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'
   icon?: IconName;
   /** Show only the icon: the label becomes the button's accessible name and tooltip. */
   iconOnly?: boolean;
+  /** Pixel content shown in place of the label, which stays the accessible name. */
+  body?: ReactNode;
 }
 
 /** A button with a pixel border, a hard shadow, and bitmap-font text and/or an icon. */
@@ -20,6 +22,7 @@ export function PixelButton({
   active,
   icon,
   iconOnly,
+  body,
   className,
   type = 'button',
   ...rest
@@ -33,11 +36,13 @@ export function PixelButton({
       className={['px-button', filled && 'is-filled', onlyIcon && 'is-icon', className]
         .filter(Boolean)
         .join(' ')}
-      aria-label={onlyIcon ? label : undefined}
+      aria-label={onlyIcon || body ? label : undefined}
       title={onlyIcon ? label : undefined}
       {...rest}
     >
-      {onlyIcon ? (
+      {body ? (
+        <span className="px-button-content">{body}</span>
+      ) : onlyIcon ? (
         <PixelIcon name={icon} tone={tone} />
       ) : icon ? (
         <span className="px-button-content">
