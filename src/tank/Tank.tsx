@@ -69,10 +69,10 @@ interface Props {
   regions: readonly Region[];
   /** Market closed: the tank light is off. */
   night: boolean;
-  /** The morning doze: every shark asleep until the tank is tapped. */
-  dozing: boolean;
-  /** The dozing tank was tapped: wake the sharks. */
-  onWake: () => void;
+  /** A sleeping shark was tapped: wake it (the tap doesn't select it). Absent, taps select. */
+  onWake?: (id: string) => void;
+  /** Sharks to outline: those a hovered wake or feed button would wake or feed. */
+  highlighted: ReadonlySet<string>;
   /** Food to sprinkle over this art column; a new `key` sprinkles again. */
   food?: TankFood;
   /** Portfolio weather shown in the water (calm draws nothing). */
@@ -126,8 +126,8 @@ export function Tank({
   labels,
   regions,
   night,
-  dozing,
   onWake,
+  highlighted,
   food,
   weather,
   selectedId,
@@ -156,8 +156,8 @@ export function Tank({
     regroupSpeed,
     regions,
     night,
-    dozing,
     onWake,
+    highlighted,
     weather,
     selectedId,
     onSelect,
@@ -177,8 +177,8 @@ export function Tank({
       regroupSpeed,
       regions,
       night,
-      dozing,
       onWake,
+      highlighted,
       weather,
       selectedId,
       onSelect,
@@ -218,7 +218,7 @@ export function Tank({
       scene.setRegions(latest.current.regions);
       scene.setFish(latest.current.fish);
       scene.setNight(latest.current.night);
-      scene.setDozing(latest.current.dozing);
+      scene.setHighlighted(latest.current.highlighted);
       scene.setWeather(latest.current.weather);
       scene.setSelected(latest.current.selectedId);
       scene.setGroupOutline(latest.current.groupOutline);
@@ -341,17 +341,13 @@ export function Tank({
 
       const onDown = (e: PointerEvent) => {
         if (e.button !== 0) return;
-        // While the sharks doze, the first tap only wakes them.
-        if (latest.current.dozing) {
-          latest.current.onWake();
-          return;
-        }
         const { x, y } = toArt(e);
         press = { id: scene.fishAt(Math.floor(x), Math.floor(y)), x, y, pointer: e.pointerId };
         dragging = false;
         endPlay();
         const held = press;
-        if (held.id) {
+        // A sleeping shark isn't played with: the tap wakes it.
+        if (held.id && !scene.isAsleep(held.id)) {
           holdTimer = setTimeout(() => {
             if (press !== held || dragging || !held.id) return;
             playing = true;
@@ -408,7 +404,10 @@ export function Tank({
           );
           return;
         }
-        if (id) {
+        const wake = latest.current.onWake;
+        if (id && wake && scene.isAsleep(id)) {
+          wake(id);
+        } else if (id) {
           latest.current.onSelect(id);
         } else {
           const { x, y } = toArt(e);
@@ -488,7 +487,7 @@ export function Tank({
     shownView.current = view;
   }, [fish, view]);
   useEffect(() => sceneRef.current?.setNight(night), [night]);
-  useEffect(() => sceneRef.current?.setDozing(dozing), [dozing]);
+  useEffect(() => sceneRef.current?.setHighlighted(highlighted), [highlighted]);
   useEffect(() => {
     if (food) {
       sceneRef.current?.feed(food.ids, food.x);

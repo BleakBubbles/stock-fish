@@ -8,7 +8,7 @@ import {
   useState,
 } from 'react';
 import { visitedOn } from '../care/bond';
-import { dozing, localDay } from '../care/wake';
+import { isAsleep, localDay, sharksAre, wakeIds, wokenOn } from '../care/wake';
 import { US, closedMarketsText, marketOpenNow, marketStates, staleSince } from '../data/market';
 import {
   DEFAULT_TANK_LABELS,
@@ -122,20 +122,19 @@ export function TankScreen({ active, market, onAdd, onChangeColours, onSettings 
   const settings = useSettings();
   const entries = useMarketEntries();
   const now = useNow(60_000);
-  // The morning doze (src/care/wake.ts): once a day the sharks sleep until the tank is tapped.
+  // Waking (src/care/wake.ts): each shark sleeps until woken, by a tap on it or the wake
+  // button. Woken in the morning it stays up for the day (saved); with no fresh price it
+  // stays up for this visit (kept here: this screen stays mounted while the app is open).
   const today = localDay(new Date(now));
-  const [wokeOn, setWokeOn] = useState<string>();
-  const asleep = !!holdings?.length && wokeOn !== today && dozing(settings, new Date(now));
-  const wake = () => {
-    const day = localDay(new Date());
-    setWokeOn(day);
-    void repo.saveSettings({ lastWoken: day });
+  const [visitWoken, setVisitWoken] = useState<ReadonlySet<string>>(new Set());
+  const wake = (ids: readonly string[]) => {
+    if (!ids.length) return;
+    const next = new Set([...visitWoken, ...ids]);
+    setVisitWoken(next);
+    void repo.saveSettings({ woken: wakeIds(settings?.woken, [...next], localDay(new Date())) });
   };
-  // An empty tank has no one to wake: today counts as woken, so a first shark added today is awake.
-  const emptyTank = holdings !== undefined && holdings.length === 0;
-  useEffect(() => {
-    if (emptyTank && dozing(settings, new Date(now))) void repo.saveSettings({ lastWoken: today });
-  }, [emptyTank, settings, now, today]);
+  /** The sharks outlined while a corner note's button is hovered: those it would wake or feed. */
+  const [highlighted, setHighlighted] = useState<ReadonlySet<string>>(NO_SHARKS);
   /** Food sprinkled in the tank (a new key sprinkles again). */
   const [food, setFood] = useState<TankFood>();
   const [selectedId, setSelectedFish] = useState<string>();
@@ -267,6 +266,28 @@ export function TankScreen({ active, market, onAdd, onChangeColours, onSettings 
   const visible = useMemo(() => fish.filter((f) => shownIds.has(f.penId)), [fish, shownIds]);
   /** A single pen is a home with the user's layout; several are an overview. */
   const home = shown.length === 1 ? shown[0] : undefined;
+  // Pet mode (the default) wakes and feeds; price board mode does neither. Settings still
+  // loading count as a price board, so the tank never flashes asleep.
+  const petMode = settings !== undefined && settings.wakeUp !== false;
+  const sleeping = useMemo(() => {
+    const woken = wokenOn(settings?.woken, today);
+    const added = new Map(holdings?.map((h) => [h.id, localDay(new Date(h.createdAt))]));
+    return new Set(
+      visible
+        .filter((f) =>
+          isAsleep({
+            petMode,
+            wokenToday: woken.has(f.id) || visitWoken.has(f.id),
+            newToday: added.get(f.id) === today,
+            noFreshPrice: f.stale !== undefined || markets.get(f.symbol)?.open === false,
+            wokenThisVisit: visitWoken.has(f.id),
+          }),
+        )
+        .map((f) => f.id),
+    );
+  }, [petMode, settings?.woken, today, holdings, visible, visitWoken, markets]);
+  /** Sharks waiting to be woken (pet mode only: on a price board, sleep only means no fresh price). */
+  const anyAsleep = petMode && sleeping.size > 0;
   const upColour = settings?.upColour;
   const sceneFish = useMemo(
     () =>
@@ -289,10 +310,10 @@ export function TankScreen({ active, market, onAdd, onChangeColours, onSettings 
             : undefined,
           moodKnown: today !== undefined && today.reason !== 'bad-quote',
           temper: temperFor(moodResult?.sigma),
-          asleep: stale !== undefined || markets.get(symbol)?.open === false,
+          asleep: sleeping.has(id),
         };
       }),
-    [visible, upColour, markets],
+    [visible, upColour, sleeping],
   );
   // The water the tank has now (it grows to fill its space); the reference size until placed.
   const artWidth = placement?.artWidth;
@@ -302,12 +323,15 @@ export function TankScreen({ active, market, onAdd, onChangeColours, onSettings 
     [artWidth, artHeight],
   );
   // Feeding (src/care/bond.ts): each shark eats once a day, and each day it eats is a bond
-  // day. Awake sharks not yet fed today are hungry; feeding them all feeds just those.
-  const hungryIds = asleep ? [] : visible.filter((f) => !visitedOn(f.bond, today)).map((f) => f.id);
-  const hungry = hungryIds.length > 0;
+  // day. Awake sharks not yet fed today are hungry; the feed note waits until all are awake.
+  const hungryIds = visible
+    .filter((f) => !sleeping.has(f.id) && !visitedOn(f.bond, today))
+    .map((f) => f.id);
+  const hungry = petMode && !anyAsleep && hungryIds.length > 0;
+  const noteIds = anyAsleep ? [...sleeping] : hungryIds;
   const feed = (ids: readonly string[], x?: number) => {
     if (!ids.length) return;
-    setFood({ ids, x, key: Date.now() });
+    setFood((last) => ({ ids, x, key: (last?.key ?? 0) + 1 }));
     void repo.feed(ids, localDay(new Date()));
   };
   // Which of the shown holdings move together (history changes once a day).
@@ -660,10 +684,10 @@ export function TankScreen({ active, market, onAdd, onChangeColours, onSettings 
         labels={labels}
         regions={regions}
         night={!open}
-        dozing={asleep}
-        onWake={wake}
+        onWake={petMode ? (id) => wake([id]) : undefined}
+        highlighted={highlighted}
         food={food}
-        weather={asleep ? 'calm' : (PREVIEW_WEATHER ?? (priced ? weather.weather : 'calm'))}
+        weather={anyAsleep ? 'calm' : (PREVIEW_WEATHER ?? (priced ? weather.weather : 'calm'))}
         selectedId={selected?.id}
         groupOutline={groupRegion?.group?.rect}
         fishCount={visible.length}
@@ -715,7 +739,7 @@ export function TankScreen({ active, market, onAdd, onChangeColours, onSettings 
               : { visibility: 'hidden' }
           }
         >
-          {!asleep && priced && (
+          {!anyAsleep && priced && (
             <>
               <span className="tank-bar-weather">
                 <PixelIcon name={weather.weather} />
@@ -731,14 +755,15 @@ export function TankScreen({ active, market, onAdd, onChangeColours, onSettings 
           {closedText && <PixelText text={closedText} tone="textMuted" />}
           <MarketMessage market={market} hasFish={fish.length > 0} onSettings={onSettings} />
         </div>
-        {placement && (asleep || hungry) && (
+        {placement && (anyAsleep || hungry) && (
           <CornerNote
             placement={placement}
             water={water}
-            icon={asleep ? 'sleep' : 'food'}
-            text={asleep ? 'Your sharks are dozing.' : 'Your sharks are hungry.'}
-            button={asleep ? 'Wake them' : 'Feed them'}
-            onClick={asleep ? wake : () => feed(hungryIds)}
+            icon={anyAsleep ? 'sleep' : 'food'}
+            text={sharksAre(noteIds.length, anyAsleep ? 'asleep' : 'hungry')}
+            button={`${anyAsleep ? 'Wake' : 'Feed'} ${noteIds.length === 1 ? 'it' : 'all'}`}
+            onClick={() => (anyAsleep ? wake(noteIds) : feed(hungryIds))}
+            onHover={(on) => setHighlighted(on ? new Set(noteIds) : NO_SHARKS)}
           />
         )}
         {!home && placement && (
@@ -787,7 +812,7 @@ export function TankScreen({ active, market, onAdd, onChangeColours, onSettings 
                 closest={kin.closest.get(selected.symbol)}
                 onChangeColours={() => onChangeColours(selected.id)}
                 onMove={() => setDialog({ kind: 'move', holdingId: selected.id })}
-                onFeed={asleep ? undefined : () => feed([selected.id])}
+                onFeed={sleeping.has(selected.id) ? undefined : () => feed([selected.id])}
                 fed={visitedOn(selected.bond, today)}
                 onClose={() => setSelectedId(undefined)}
               />
@@ -837,13 +862,16 @@ export function TankScreen({ active, market, onAdd, onChangeColours, onSettings 
  * Group names over an overview, aligned to the tank's art pixels (rounded to
  * UI pixels). Tapping one selects the group, like tapping a fish.
  */
+const NO_SHARKS: ReadonlySet<string> = new Set();
+
 /** What counts as the tank for closing the details panel: taps elsewhere close it. */
 const TANK_PARTS =
   '.tank-host, .details-anchor, .tank-doze, .tank-labels, .fish-list, [role="dialog"]';
 
 /**
- * A note in the water's top-right corner with a button: the morning doze
- * (wake them) and, once they're up, the day's feeding.
+ * A note in the water's top-right corner with a button: how many sharks are
+ * asleep (wake the rest) and, once all are up, how many are hungry (feed
+ * them). Hovering or focusing the button outlines those sharks.
  */
 function CornerNote({
   placement,
@@ -852,6 +880,7 @@ function CornerNote({
   text,
   button,
   onClick,
+  onHover,
 }: {
   placement: TankPlacement;
   water: Rect;
@@ -859,6 +888,7 @@ function CornerNote({
   text: string;
   button: string;
   onClick: () => void;
+  onHover: (on: boolean) => void;
 }) {
   const { ui } = usePixelScale();
   const toUi = (art: number) => Math.round((art * placement.scale) / ui);
@@ -876,7 +906,14 @@ function CornerNote({
           <PixelIcon name={icon} />
           <PixelText text={text} />
         </span>
-        <PixelButton label={button} onClick={onClick} />
+        <PixelButton
+          label={button}
+          onClick={onClick}
+          onPointerEnter={(e) => e.pointerType === 'mouse' && onHover(true)}
+          onPointerLeave={() => onHover(false)}
+          onFocus={() => onHover(true)}
+          onBlur={() => onHover(false)}
+        />
       </div>
     </div>
   );

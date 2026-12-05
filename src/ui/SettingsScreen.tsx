@@ -41,7 +41,7 @@ export function SettingsScreen() {
       <CurrencySettings settings={settings} />
       <ChangeColourSettings settings={settings} />
       <RegroupSettings settings={settings} />
-      <WakeUpSettings settings={settings} />
+      <TankModeSettings settings={settings} />
       <BackupSettings />
       <InstallSettings />
       <div className="px-panel px-stack px-wide">
@@ -234,23 +234,35 @@ function PriceSample({ upColour }: { upColour: UpColour }) {
   );
 }
 
-/** The morning wake-up: sharks doze until the tank is tapped, once a day. */
-function WakeUpSettings({ settings }: { settings: Settings }) {
+/**
+ * Pet mode or price board mode (src/care/wake.ts): wake and feed the sharks,
+ * or just see the prices.
+ */
+function TankModeSettings({ settings }: { settings: Settings }) {
+  const pet = settings.wakeUp !== false;
   return (
     <div className="px-panel px-stack px-wide">
-      <PixelHeading text="Morning wake-up" level={3} />
+      <PixelHeading text="Tank mode" level={3} />
+      <PixelChoice
+        label="Tank mode"
+        options={[
+          { value: 'pet', label: 'Pet mode' },
+          { value: 'board', label: 'Price board' },
+        ]}
+        value={pet ? 'pet' : 'board'}
+        onChange={(v) => void repo.saveSettings({ wakeUp: v === 'board' ? false : undefined })}
+      />
       <PixelParagraph
-        text="The first time you open the tank each day, your sharks are dozing. Tap the tank to wake them and see their moods. Prices are never hidden: a shark's details show them either way."
+        text={
+          pet
+            ? 'Your sharks start each day asleep. Tap one to wake it, or wake them all at once, then feed them. Feeding grows their bond.'
+            : 'No waking and no reminders: every shark with a fresh price is awake, and sleeps only while its market is closed. You can still feed a shark from its details.'
+        }
         tone="textMuted"
       />
-      <PixelChoice
-        label="Morning wake-up"
-        options={[
-          { value: 'on', label: 'Sharks doze until I wake them' },
-          { value: 'off', label: 'Sharks are always awake' },
-        ]}
-        value={settings.wakeUp === false ? 'off' : 'on'}
-        onChange={(v) => void repo.saveSettings({ wakeUp: v === 'off' ? false : undefined })}
+      <PixelParagraph
+        text="Either way, prices are never hidden: a shark's details show them asleep or awake."
+        tone="textMuted"
       />
     </div>
   );

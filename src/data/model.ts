@@ -200,10 +200,14 @@ export interface Settings {
    * grouping or sort (keys from spotPath in src/ui/panelSpot.ts).
    */
   panelSpots?: Record<string, PanelSpot>;
-  /** The morning wake-up (src/care/wake.ts): on unless false. */
+  /**
+   * Pet mode (wake and feed the sharks, src/care/wake.ts) unless false, which
+   * is price board mode: no waking and no care notes. (Named for the morning
+   * wake-up it first switched.)
+   */
   wakeUp?: boolean;
-  /** The local day ("YYYY-MM-DD") the sharks were last woken. */
-  lastWoken?: string;
+  /** The sharks woken today (src/care/wake.ts): they stay awake for the rest of the day. */
+  woken?: { day: string; ids: string[] };
 }
 
 /** A panel position: distances in UI pixels from one of the tank's corners. */

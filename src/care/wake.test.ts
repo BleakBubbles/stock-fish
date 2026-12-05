@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WAKE, WAKE_LENGTH, dozing, localDay, wakeFace } from './wake';
+import { type SleepFacts, isAsleep, localDay, sharksAre, wakeIds, wokenOn } from './wake';
 
 describe('localDay', () => {
   it('is the local calendar date', () => {
@@ -8,33 +8,51 @@ describe('localDay', () => {
   });
 });
 
-describe('dozing', () => {
-  const morning = new Date(2026, 10, 24, 8, 0);
+describe('isAsleep', () => {
+  const awake: SleepFacts = {
+    petMode: true,
+    wokenToday: true,
+    newToday: false,
+    noFreshPrice: false,
+    wokenThisVisit: false,
+  };
 
-  it('dozes once a day until woken', () => {
-    expect(dozing({}, morning)).toBe(true);
-    expect(dozing({ lastWoken: '2026-11-23' }, morning)).toBe(true);
-    expect(dozing({ lastWoken: '2026-11-24' }, morning)).toBe(false);
+  it('dozes each morning until woken, then stays up for the day', () => {
+    expect(isAsleep({ ...awake, wokenToday: false })).toBe(true);
+    expect(isAsleep(awake)).toBe(false);
   });
 
-  it('never dozes with the wake-up turned off, or before settings load', () => {
-    expect(dozing({ wakeUp: false }, morning)).toBe(false);
-    expect(dozing(undefined, morning)).toBe(false);
+  it('never dozes when added today', () => {
+    expect(isAsleep({ ...awake, wokenToday: false, newToday: true })).toBe(false);
+  });
+
+  it('with no fresh price, sleeps at the start of each visit until woken in it', () => {
+    expect(isAsleep({ ...awake, noFreshPrice: true })).toBe(true);
+    expect(isAsleep({ ...awake, noFreshPrice: true, wokenThisVisit: true })).toBe(false);
+  });
+
+  it('as a price board: no doze, and asleep exactly while there is no fresh price', () => {
+    const board = { ...awake, petMode: false, wokenToday: false };
+    expect(isAsleep(board)).toBe(false);
+    expect(isAsleep({ ...board, noFreshPrice: true })).toBe(true);
+    expect(isAsleep({ ...board, noFreshPrice: true, wokenThisVisit: true })).toBe(true);
   });
 });
 
-describe('wakeFace', () => {
-  it('sleeps until its turn, then wakes', () => {
-    expect(wakeFace(0.1, 0.5, false)).toBe('sleeping');
-    expect(wakeFace(0.6, 0.5, false)).toBeUndefined();
+describe('woken today', () => {
+  it('collects the sharks woken today, starting over each day', () => {
+    const a = wakeIds(undefined, ['x'], '2026-12-05');
+    const b = wakeIds(a, ['y', 'x'], '2026-12-05');
+    expect(b).toEqual({ day: '2026-12-05', ids: ['x', 'y'] });
+    expect([...wokenOn(b, '2026-12-05')]).toEqual(['x', 'y']);
+    expect(wokenOn(b, '2026-12-06').size).toBe(0);
+    expect(wakeIds(b, ['z'], '2026-12-06')).toEqual({ day: '2026-12-06', ids: ['z'] });
   });
+});
 
-  it('on a closed market: shows its mood for a moment, then dozes off again', () => {
-    expect(wakeFace(1.5, 0.5, true)).toBe('mood');
-    expect(wakeFace(0.5 + WAKE.drowsy + 0.01, 0.5, true)).toBeUndefined();
-  });
-
-  it('is over for every shark within the wake-up’s length', () => {
-    expect(wakeFace(WAKE_LENGTH, WAKE.stagger, true)).toBeUndefined();
+describe('sharksAre', () => {
+  it('counts for the corner notes', () => {
+    expect(sharksAre(1, 'asleep')).toBe('1 shark is asleep.');
+    expect(sharksAre(17, 'hungry')).toBe('17 sharks are hungry.');
   });
 });

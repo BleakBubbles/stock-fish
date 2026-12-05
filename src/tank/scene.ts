@@ -4,7 +4,6 @@
  * which is then upscaled by a whole number (CLAUDE.md, firm rule 4).
  */
 import { Container, Graphics, Rectangle, Sprite, Texture } from 'pixi.js';
-import { WAKE, WAKE_LENGTH, wakeFace } from '../care/wake';
 import type { RegroupSpeed } from '../data/model';
 import type { Mood, Weather } from '../mood';
 import { css, ui } from '../theme';
@@ -259,10 +258,8 @@ export class TankScene {
   private drag?: { id: string; dx: number; dy: number };
   /** Every shown market closed: the tank light is off (each fish sleeps on its own market's hours). */
   private dark = false;
-  /** The morning doze: every shark asleep until the tank is tapped (src/care/wake.ts). */
-  private dozing = false;
-  /** A wake-up in progress: seconds since the tap, and when each shark wakes. */
-  private waking?: { clock: number; delays: Map<string, number> };
+  /** Sharks outlined because a corner note's button is hovered (those it would wake or feed). */
+  private highlighted: ReadonlySet<string> = new Set();
   private zeds: Zed[] = [];
   private readonly zedLayer = new Graphics();
   /** Food in the water (src/tank/food.ts), and the hearts of sharks that ate. */
@@ -568,7 +565,7 @@ export class TankScene {
       textKey: '',
       swim: parked
         ? resume(parked, this.boundsOf(spec.id), this.rand)
-        : spawn(this.rand, this.boundsOf(spec.id, spec.asleep || this.dozing), spec.temper),
+        : spawn(this.rand, this.boundsOf(spec.id, spec.asleep), spec.temper),
       container,
       layers,
     };
@@ -630,7 +627,7 @@ export class TankScene {
     const region = this.regionOf.get(id);
     const b = region ? boundsFor(region.rect, this.geo.water) : this.bounds;
     // Sleeping fish rest low in their patch.
-    return (asleep || this.dozing) && id !== this.selected
+    return asleep && id !== this.selected
       ? { ...b, minY: Math.max(b.minY, b.maxY - REST_BAND) }
       : b;
   }
@@ -686,7 +683,7 @@ export class TankScene {
   /** Tap and hold (src/tank/play.ts): the shark stays put and wiggles, with hearts. */
   play(id: string): void {
     const node = this.fish.get(id);
-    if (!node || node.swim.leaving || this.dozing) return;
+    if (!node || node.swim.leaving || node.spec.asleep) return;
     this.playing = { id, clock: 0 };
     this.addHearts(node, heartsBetween(-1, 0));
   }
@@ -716,43 +713,26 @@ export class TankScene {
   }
 
   /**
-   * The face a fish shows now: asleep in the morning doze or while its market
-   * is closed (a shark on a closed market wakes drowsy for a moment), unless
-   * it's the one tapped or held.
+   * The face a fish shows now: asleep (src/care/wake.ts) until woken; its
+   * mood otherwise, and while it's the one selected or held.
    */
   private faceOf(id: string, node: FishNode): Face {
     if (id === this.selected || id === this.drag?.id || id === this.playing?.id) {
       return node.spec.mood;
     }
-    if (this.dozing) return 'sleeping';
-    // Food wakes those it's for, even on a closed market, until it's gone.
-    if (foodFor(this.food, id).length) return node.spec.mood;
-    const delay = this.waking?.delays.get(id);
-    const waking =
-      this.waking && delay !== undefined
-        ? wakeFace(this.waking.clock, delay, !!node.spec.asleep)
-        : undefined;
-    if (waking) return waking === 'sleeping' ? 'sleeping' : node.spec.mood;
-    return node.spec.asleep ? 'sleeping' : node.spec.mood;
+    if (node.spec.asleep) return 'sleeping';
+    return node.spec.mood;
   }
 
-  /** The morning doze: every shark rests low, asleep, until wakeAll. */
-  setDozing(on: boolean): void {
-    if (on === this.dozing) return;
-    if (!on) return this.wakeAll();
-    this.dozing = true;
-    this.waking = undefined;
-    this.settleAll();
+  /** Whether a fish is asleep (a tap on it wakes it rather than selecting it). */
+  isAsleep(id: string): boolean {
+    return !!this.fish.get(id)?.spec.asleep;
   }
 
-  /** The tap that wakes the tank: each shark wakes in turn, a moment apart, and swims up. */
-  wakeAll(): void {
-    if (!this.dozing) return;
-    this.dozing = false;
-    const delays = new Map<string, number>();
-    for (const id of this.fish.keys()) delays.set(id, this.rand() * WAKE.stagger);
-    this.waking = { clock: 0, delays };
-    this.settleAll();
+  /** Outline these sharks (those a hovered wake or feed button would wake or feed). */
+  setHighlighted(ids: ReadonlySet<string>): void {
+    this.highlighted = ids;
+    this.refreshHighlights();
   }
 
   /**
@@ -805,7 +785,7 @@ export class TankScene {
   setSelected(id: string | undefined): void {
     const before = this.selected;
     this.selected = id;
-    // Tapping a sleeping fish wakes it (its mood face shows); the last one dozes off.
+    // A selected sleeping fish (chosen from the keyboard list) shows its mood while selected.
     for (const fid of [before, id]) {
       const node = fid ? this.fish.get(fid) : undefined;
       if (fid && node) {
@@ -825,7 +805,10 @@ export class TankScene {
   private refreshHighlights(): void {
     for (const [id, node] of this.fish) {
       node.layers.highlight.visible =
-        id === this.selected || id === this.hovered || id === this.drag?.id;
+        id === this.selected ||
+        id === this.hovered ||
+        id === this.drag?.id ||
+        this.highlighted.has(id);
     }
     // Draw the selected fish on top so its outline is never hidden.
     const topId = this.drag?.id ?? this.selected;
@@ -836,10 +819,6 @@ export class TankScene {
 
   /** Advance every fish by `dt` seconds. */
   update(dt: number): void {
-    if (this.waking) {
-      this.waking.clock += dt;
-      if (this.waking.clock > WAKE_LENGTH) this.waking = undefined;
-    }
     const hadFood = this.food.length > 0;
     this.food = stepPellets(this.food, dt, this.geo.sandTop);
     for (const [id, node] of this.fish) {
@@ -952,7 +931,7 @@ export class TankScene {
    * its mouth gets there. False when there's nothing to chase.
    */
   private chase(id: string, node: FishNode, dt: number): boolean {
-    if (this.dozing || node.swim.leaving) return false;
+    if (node.spec.asleep || node.swim.leaving) return false;
     const food = foodFor(landed(this.food), id);
     const target = nearest(food, mouthOf(node.swim));
     if (!target) return false;

@@ -101,18 +101,25 @@ the first (checking in) and never the second (trading). It's lighthearted and on
 information, never advice. Agreed November 2026; the wake-up, feeding, bond, notes and names are
 built, the rest isn't yet.
 
-- **Morning wake-up:** the first time the app opens each day, the fish are dozing. One tap on the
-  tank (or the "Wake them" button in a note in the water's top-right corner) wakes them all, one
-  after another, and their moods show. Sprites stay simple: asleep or awake, no yawning frames.
-  While they doze, the lid leaves out the weather and the water is calm. A setting skips the wake-up.
-  Prices are never locked: fish details and the screen-reader list show the numbers either way.
-  On a closed market, waking shows the fish drowsy (yesterday's close), then they doze off again;
-  a sleeping face keeps meaning "no fresh prices".
-- **Feeding:** after waking, the corner note says the fish are hungry; tap the water (or "Feed
-  them") to sprinkle food, and the fish swim up, eat and give off a heart. Each fish eats once a
+- **Two modes** (Settings, "Tank mode"): *pet mode*, the default, has everything in this section;
+  *price board* mode drops waking and the corner notes. There every fish with a fresh price is
+  awake, a fish sleeps only while it has no fresh price (a tap opens its details), and the weather
+  always shows. Feeding is still possible from a fish's details, but nothing asks for it.
+- **Waking (pet mode):** each fish is asleep or awake, and you wake them yourself: tap a sleeping fish to
+  wake it, or use the note in the water's top-right corner ("17 sharks are asleep", "Wake all")
+  to wake the rest at once. Each fish starts the day asleep and, once woken, stays up
+  for the rest of the day (fish added today arrive awake).
+  A fish with no fresh price (its market closed, or yesterday's price) sleeps at the start of
+  every visit; woken, it shows its last mood until the visit ends. Sprites stay simple: asleep or
+  awake, no yawning frames. While any shown fish sleeps, the lid leaves out the weather and the
+  water is calm. Prices are never locked: fish details and the screen-reader list show the numbers
+  either way.
+- **Feeding:** once every shown fish is awake, the corner note counts the hungry ones ("17 sharks
+  are hungry", "Feed all"); tap the water or the button to sprinkle food, and the fish swim up, eat
+  and give off a heart. Hovering either note's button outlines the fish it counts. Each fish eats once a
   day: feeding them all feeds the hungry ones shown, and a fish can also be fed on its own from its
   details ("Feed", greyed out once it has eaten today), a few pellets just over it. Only the fish
-  the food is for come up to eat. Food also wakes fish on a closed market for a moment.
+  the food is for come up to eat. A sleeping fish is woken before it's fed.
 - **Bond:** each fish's bond is the days it has been fed, shown as hearts in its details, apart
   from the mood face (which is only ever about the market). It counts days fed, not a strict
   streak: a missed day costs nothing. Hearts come at 3, 10, 30, 60 and 100 days fed, then turn

@@ -1,51 +1,65 @@
 /**
- * The morning wake-up (docs/SPEC.md, "Care and the daily visit"): the first
- * time the tank is seen each day the sharks are dozing, and one tap wakes them
- * all, one after another. A shark whose
- * market is closed wakes drowsy, shows its mood for a moment, and dozes off
- * again (asleep still means "no fresh prices"). Pure: no React, no PixiJS.
+ * Waking (docs/SPEC.md, "Care and the daily visit"). In pet mode (the
+ * default) each shark is asleep or awake, and you wake them yourself: tap one
+ * to wake it, or wake all the sleeping ones at once.
+ *
+ * - The morning doze: every shark starts the day asleep, and once woken stays
+ *   awake for the rest of the day.
+ * - A shark with no fresh price (its market closed, or yesterday's price)
+ *   sleeps at the start of every visit; woken, it shows its last mood until
+ *   the visit ends.
+ *
+ * In price board mode nothing is woken: a shark sleeps exactly while it has
+ * no fresh price.
+ *
+ * Pure: no React, no PixiJS.
  */
 
-/** The local calendar day, "YYYY-MM-DD": the wake-up comes once per day. */
+/** The local calendar day, "YYYY-MM-DD": the morning doze comes once per day. */
 export function localDay(date: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
 }
 
-/**
- * Whether the sharks are dozing, waiting to be woken: the wake-up is on (the
- * default) and they haven't been woken today. Unknown settings (still loading)
- * don't doze, so the tank never flashes asleep.
- */
-export function dozing(
-  settings: { wakeUp?: boolean; lastWoken?: string } | undefined,
-  now: Date,
-): boolean {
-  if (!settings || settings.wakeUp === false) return false;
-  return settings.lastWoken !== localDay(now);
+/** The sharks woken on a day (Settings.woken). */
+export interface Woken {
+  day: string;
+  ids: string[];
 }
 
-/** Wake-up timing, in seconds. */
-export const WAKE = {
-  /** Sharks wake one after another, each within this long of the tap. */
-  stagger: 0.8,
-  /** How long a shark on a closed market shows its mood before dozing off again. */
-  drowsy: 4,
-} as const;
-
-/** What a waking shark shows: still asleep, or its mood. */
-export type WakeFace = 'sleeping' | 'mood';
-
-/**
- * The face of a shark `t` seconds after the tap, waking `delay` seconds in.
- * Undefined once its wake-up is over (the usual rules apply again: asleep on
- * a closed market, its mood otherwise).
- */
-export function wakeFace(t: number, delay: number, closed: boolean): WakeFace | undefined {
-  if (t < delay) return 'sleeping';
-  if (closed && t < delay + WAKE.drowsy) return 'mood';
-  return undefined;
+/** What decides whether one shark is asleep. */
+export interface SleepFacts {
+  /** Pet mode (Settings.wakeUp not false); price board mode otherwise. */
+  petMode: boolean;
+  /** Woken today (saved, so it lasts the day). */
+  wokenToday: boolean;
+  /** Added today: a new shark arrives awake. */
+  newToday: boolean;
+  /** No fresh price: its market is closed, or the price is a day old. */
+  noFreshPrice: boolean;
+  /** Woken during this visit (not saved). */
+  wokenThisVisit: boolean;
 }
 
-/** How long the whole wake-up lasts, after which no shark is still waking. */
-export const WAKE_LENGTH = WAKE.stagger + WAKE.drowsy;
+export function isAsleep(f: SleepFacts): boolean {
+  if (!f.petMode) return f.noFreshPrice;
+  const dozing = !f.wokenToday && !f.newToday;
+  const resting = f.noFreshPrice && !f.wokenThisVisit;
+  return dozing || resting;
+}
+
+/** The ids woken today, from what's saved (an older day's list means none). */
+export function wokenOn(woken: Woken | undefined, day: string): ReadonlySet<string> {
+  return new Set(woken?.day === day ? woken.ids : []);
+}
+
+/** Today's list after waking `ids` (a new day starts a new list). */
+export function wakeIds(woken: Woken | undefined, ids: readonly string[], day: string): Woken {
+  const before = woken?.day === day ? woken.ids : [];
+  return { day, ids: [...new Set([...before, ...ids])] };
+}
+
+/** "17 sharks are asleep." and the like: the count for a corner note. */
+export function sharksAre(count: number, state: string): string {
+  return count === 1 ? `1 shark is ${state}.` : `${count} sharks are ${state}.`;
+}
