@@ -92,7 +92,7 @@ export interface TankLabels {
   mood: boolean;
 }
 
-export const DEFAULT_TANK_LABELS: TankLabels = { ticker: false, change: false, mood: false };
+export const DEFAULT_TANK_LABELS: TankLabels = { ticker: true, change: true, mood: true };
 
 export const MAX_PEN_NAME = 24;
 
