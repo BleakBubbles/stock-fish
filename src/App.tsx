@@ -47,8 +47,16 @@ export function App() {
       <PixelRoot className="app">
         <header className="topbar">
           <h1 className="title">
-            <Logo />
-            <PixelText text="Bullish Sharks" />
+            {/* The logo and name lead home, to the tank. */}
+            <button
+              type="button"
+              className="title-home"
+              aria-label="Bullish Sharks: go to the tank"
+              onClick={() => setView({ name: 'tank' })}
+            >
+              <Logo />
+              <PixelText text="Bullish Sharks" />
+            </button>
           </h1>
           <nav aria-label="Main" className="px-row">
             {TABS.map((t) => (

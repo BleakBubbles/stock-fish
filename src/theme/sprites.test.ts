@@ -10,10 +10,13 @@ describe('sprites', () => {
     for (const { body, face, tail, rows } of all) {
       const name = `${body}/${face}/${tail}`;
       expect(rows, name).toHaveLength(SPRITE_HEIGHT);
-      for (const row of rows) {
-        expect(row, name).toHaveLength(SPRITE_WIDTH);
-        for (const ch of row) expect(ROLES).toContain(ch);
-      }
+      // One assertion per frame (not per pixel): 144 frames of 800 pixels each.
+      expect(
+        rows.every((row) => row.length === SPRITE_WIDTH),
+        name,
+      ).toBe(true);
+      const illegal = [...new Set(rows.join(''))].filter((ch) => !ROLES.includes(ch as never));
+      expect(illegal, name).toEqual([]);
     }
   });
 
