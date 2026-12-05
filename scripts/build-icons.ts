@@ -2,7 +2,9 @@
  * Make the app icons in public/icons from art/ui/app-icon.grid (32 × 32), each pixel a whole
  * square on the water colour: favicon.png (1×), icon-192.png (6×), icon-512.png (16×), and
  * icon-maskable-512.png (11×, centred, inside the 40% safe circle a launcher may crop to).
- * Run by hand after editing the grid: `npm run icons`.
+ * Also art/logo.png from art/ui/logo.grid (the header's tooth) at 6× on a clear background,
+ * for the README (shown at half size, so it stays sharp on high-density screens).
+ * Run by hand after editing either grid: `npm run icons`.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseGrid } from '../src/theme/grid.ts';
@@ -43,7 +45,30 @@ function icon(file: string, size: number, scale: number): void {
   console.log(`icons: ${file} (${size} × ${size}, ${scale}×)`);
 }
 
+/** The header logo on a clear background, every pixel a `scale` × `scale` square. */
+function logo(scale: number): void {
+  const grid = parseGrid(readFileSync(new URL('art/ui/logo.grid', root), 'utf8'));
+  const h = grid.length;
+  const w = Math.max(...grid.map((r) => r.length));
+  const px = new Uint8Array(w * scale * h * scale * 4);
+  grid.forEach((row, y) => {
+    [...row].forEach((ch, x) => {
+      if (ch === '.') return;
+      const hex = palette.ui.logo[ch];
+      if (!hex || !palette.colors.includes(hex)) throw new Error(`logo.grid: no colour for ${ch}`);
+      for (let dy = 0; dy < scale; dy++) {
+        for (let dx = 0; dx < scale; dx++) {
+          px.set([...rgb(hex), 255], ((y * scale + dy) * w * scale + x * scale + dx) * 4);
+        }
+      }
+    });
+  });
+  writeFileSync(new URL('art/logo.png', root), encodePng(w * scale, h * scale, px));
+  console.log(`icons: art/logo.png (${w * scale} × ${h * scale}, ${scale}×)`);
+}
+
 icon('favicon.png', 32, 1);
 icon('icon-192.png', 192, 6);
 icon('icon-512.png', 512, 16);
 icon('icon-maskable-512.png', 512, 11);
+logo(6);
