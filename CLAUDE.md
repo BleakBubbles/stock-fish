@@ -32,7 +32,8 @@ market data provider blocks browser requests (CORS).
      getProfile?(symbol: string): Promise<{ sector?: string; name?: string }>;
    }
    ```
-   Adapters: `twelvedata` (default) and `mock` (fixture data for tests and offline development).
+   Adapters: `twelvedata` (default), `tilla` (US stocks and crypto, free 30 days of history) and
+   `mock` (fixture data for tests and offline development).
 2. **Bring your own key.** Each user enters their own free API key. It is stored only in the
    browser and sent only to the provider (or the stateless relay, if one is needed). The app never
    operates a server that serves price data.
@@ -96,7 +97,7 @@ Mapping rules:
   is allowed for either slot, with no warnings.
 - **Mood tier** (today's return ÷ typical daily volatility, σ = standard deviation of the last 60
   daily returns): above +2 ecstatic, +0.5 to +2 happy, −0.5 to +0.5 neutral, −2 to −0.5 uneasy,
-  below −2 sad. Fewer than 20 days of history → neutral.
+  below −2 sad. Fewer than 15 days of history → neutral.
 
 ## Milestones
 

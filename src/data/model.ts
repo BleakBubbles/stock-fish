@@ -174,7 +174,7 @@ export interface FxEntry {
   error?: { kind: ProviderErrorKind; message: string; at: number };
 }
 
-export type ProviderId = 'twelvedata' | 'mock';
+export type ProviderId = 'twelvedata' | 'tilla' | 'mock';
 
 export interface Settings {
   provider: ProviderId;

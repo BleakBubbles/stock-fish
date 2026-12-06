@@ -10,8 +10,8 @@ export interface Bar {
 /** σ is measured over this many of the most recent daily returns. */
 export const VOLATILITY_WINDOW = 60;
 
-/** With fewer daily returns than this, σ is unknown and the fish stays neutral. */
-export const MIN_RETURNS = 20;
+/** With fewer daily returns than this, σ is unknown and the fish stays neutral. 15 fits TILLA's free 30 days (about 20 bars). */
+export const MIN_RETURNS = 15;
 
 /**
  * Bars for completed trading days before `asOf`, oldest first. Drops today's

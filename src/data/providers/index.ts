@@ -1,12 +1,36 @@
 import type { ProviderId, Settings } from '../model';
 import { createMockProvider } from './mock';
+import { createTillaProvider } from './tilla';
 import { createTwelveDataProvider } from './twelvedata';
 import { type MarketDataProvider, ProviderError } from './types';
 
 export * from './types';
 
-export const PROVIDERS: readonly { id: ProviderId; name: string; needsKey: boolean }[] = [
-  { id: 'twelvedata', name: 'Twelve Data', needsKey: true },
+export interface ProviderInfo {
+  id: ProviderId;
+  name: string;
+  needsKey: boolean;
+  /** Where to get a free key. */
+  keyUrl?: string;
+  /** The free plan, in a sentence. */
+  plan?: string;
+}
+
+export const PROVIDERS: readonly ProviderInfo[] = [
+  {
+    id: 'twelvedata',
+    name: 'Twelve Data',
+    needsKey: true,
+    keyUrl: 'https://twelvedata.com/pricing',
+    plan: 'Free plan: 800 requests a day. Covers most stock markets, currencies and crypto.',
+  },
+  {
+    id: 'tilla',
+    name: 'TILLA',
+    needsKey: true,
+    keyUrl: 'https://tillacrypto.com/',
+    plan: 'Free plan: 10,000 requests a day and 30 days of history. US stocks and funds, and crypto against USD.',
+  },
   { id: 'mock', name: 'Demo data (offline, made up)', needsKey: false },
 ];
 
@@ -18,6 +42,10 @@ export function providerFromSettings(settings: Settings): MarketDataProvider | u
     case 'twelvedata': {
       const apiKey = settings.apiKeys.twelvedata?.trim();
       return apiKey ? createTwelveDataProvider({ apiKey }) : undefined;
+    }
+    case 'tilla': {
+      const apiKey = settings.apiKeys.tilla?.trim();
+      return apiKey ? createTillaProvider({ apiKey }) : undefined;
     }
   }
 }
@@ -40,7 +68,7 @@ export function describeProviderError(e: unknown): string {
     case 'auth':
       return 'The provider rejected this key. Check it was copied in full.';
     case 'rate-limit':
-      return 'Too many requests for now. Free keys allow 8 a minute; try again shortly.';
+      return 'Too many requests for now. Try again in a minute.';
     case 'plan':
       return 'This needs a paid plan with the provider.';
     case 'not-found':

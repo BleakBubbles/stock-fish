@@ -59,16 +59,20 @@ export function SettingsScreen() {
 
 function MarketDataSettings({ settings }: { settings: Settings }) {
   const [provider, setProvider] = useState<ProviderId>(settings.provider);
-  const [key, setKey] = useState(settings.apiKeys.twelvedata ?? '');
+  const [keys, setKeys] = useState(settings.apiKeys);
   const [showKey, setShowKey] = useState(false);
   const [test, setTest] = useState<KeyTestResult | 'running'>();
   const [saved, setSaved] = useState(false);
 
   const draft: Settings = {
     provider,
-    apiKeys: { ...settings.apiKeys, twelvedata: key.trim() || undefined },
+    apiKeys: Object.fromEntries(
+      Object.entries(keys).flatMap(([id, k]) => (k?.trim() ? [[id, k.trim()]] : [])),
+    ),
   };
-  const needsKey = PROVIDERS.find((p) => p.id === provider)?.needsKey ?? false;
+  const info = PROVIDERS.find((p) => p.id === provider);
+  const needsKey = info?.needsKey ?? false;
+  const keyLabel = `${info?.name ?? ''} API key`;
   const plan = useRefreshPlan();
 
   async function save(e: FormEvent) {
@@ -101,14 +105,14 @@ function MarketDataSettings({ settings }: { settings: Settings }) {
       </PixelField>
       {needsKey && (
         <>
-          <PixelField label="Twelve Data API key">
+          <PixelField label={keyLabel}>
             <div className="px-input-row">
               <PixelInput
-                label="Twelve Data API key"
+                label={keyLabel}
                 type={showKey ? 'text' : 'password'}
-                value={key}
+                value={keys[provider] ?? ''}
                 onChange={(v) => {
-                  setKey(v);
+                  setKeys({ ...keys, [provider]: v });
                   setSaved(false);
                   setTest(undefined);
                 }}
@@ -120,11 +124,13 @@ function MarketDataSettings({ settings }: { settings: Settings }) {
               />
             </div>
           </PixelField>
-          <div className="px-row">
-            <PixelLink href="https://twelvedata.com/pricing" text="Get a free key" />
-          </div>
+          {info?.keyUrl && (
+            <div className="px-row">
+              <PixelLink href={info.keyUrl} text="Get a free key" />
+            </div>
+          )}
           <PixelParagraph
-            text="It stays in this browser and goes only to Twelve Data. Free plan: 800 requests a day."
+            text={`It stays in this browser and goes only to ${info?.name ?? 'the provider'}. ${info?.plan ?? ''}`}
             tone="textMuted"
           />
           {plan && plan.roundTheClockCount > 0 && (

@@ -62,7 +62,7 @@ A sad fish always means "unusual for this one," not just "red."
   evening price, a lagging foreign quote, crypto just after midnight UTC. The fish sleeps, shows
   no change or mood badge, sorts as unknown and counts as no move in totals; its details give that
   day's move "on 18 Nov". It's asked for again hourly for six hours after the close.
-- **New listings:** fewer than 20 days of history stay calm; details say how many days they need.
+- **New listings:** fewer than 15 days of history stay calm; details say how many days they need.
 
 | Tier | Move vs. typical (σ) |
 | --- | --- |
@@ -197,7 +197,7 @@ average of the other shown holdings, needing at least 5 of them; with fewer, pla
 Pearson correlation over the days two holdings share (at least 20) and average-linkage
 hierarchical clustering, merging groups while their members average 0.5 or more. Each group is
 named after its biggest holding ("AAPL & 3 more"); holdings that join no one are "On their own",
-and those with under 20 days of history "Too new to tell". The group panel says how closely its
+and those with under 15 days of history "Too new to tell". The group panel says how closely its
 members move together, and a fish's details say which shown holding it moves most with. Markets
 in different time zones close at different times, so they look less related than they are.
 
@@ -291,8 +291,16 @@ account and the app is just a client.
   the cap.
 - **Provider interface** (`getQuote`, `getDailyHistory`), Twelve Data as default, a mock adapter
   for development; at least one TSX-capable provider should be supported eventually.
-- **CORS:** Twelve Data allows browser requests (checked 2026-11-17), so no relay is needed for
-  it. Other providers still need checking; if one is blocked, add a stateless relay that forwards
+- **TILLA** (`tilla`, added 2026-12-06): free key with no account, 100 requests a minute and
+  10,000 a day, but only 30 days of history (about 20 daily bars), which is why moods need 15
+  returns rather than 20. US stocks and funds (Alpaca's data: whole-market daily bars, IEX
+  1-minute bars for about 2,300 of the larger names) and crypto against USD (Binance's USDT
+  pairs). Today's price is the newest 1-minute bar; names without them update after the close.
+  No forex holdings, no profiles. Its licence forbids passing its data on, so it stays
+  bring-your-own-key like the others. The refresh schedule still plans for Twelve Data's 800 a
+  day.
+- **CORS:** Twelve Data (checked 2026-11-17) and TILLA (2026-12-06) allow browser requests, so
+  no relay is needed for them. Other providers still need checking; if one is blocked, add a stateless relay that forwards
   the user's request with their key and stores nothing.
 - **Sectors:** Twelve Data's company profile (sector) is paid-only. The app ships a public-domain
   table of S&P 500 sectors plus common funds; for anything else the user picks the fish's family

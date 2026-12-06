@@ -74,8 +74,8 @@ describe('assessMood', () => {
     expect(assessMood({ ...input, asOf: today.date }).mood).toBe('ecstatic');
   });
 
-  it('is neutral with fewer than 20 days of history', () => {
-    const result = assessMood({ price: 200, previousClose: 100, history: history.slice(0, 15) });
+  it('is neutral with fewer than 15 days of history', () => {
+    const result = assessMood({ price: 200, previousClose: 100, history: history.slice(0, 10) });
     expect(result).toMatchObject({ mood: 'neutral', reason: 'short-history' });
     expect(result.todayReturn).toBeCloseTo(1, 12);
   });
