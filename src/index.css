@@ -1199,3 +1199,10 @@ canvas {
 .px-button.is-icon {
   padding: calc(var(--sf-px) * 3) calc(var(--sf-px) * 4);
 }
+
+/* Where the tank slot starts, for placing the details panel in the pixel root. */
+.details-origin {
+  position: absolute;
+  left: 0;
+  top: 0;
+}

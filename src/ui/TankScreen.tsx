@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { visitedOn } from '../care/bond';
 import { isAsleep, localDay, sharksAre, wakeIds, wokenOn } from '../care/wake';
 import { US, closedMarketsText, marketOpenNow, marketStates, staleSince } from '../data/market';
@@ -167,7 +168,7 @@ export function TankScreen({ active, market, onAdd, onChangeColours, onSettings 
   const [dialog, setDialog] = useState<Dialog>();
   const [dropPen, setDropPen] = useState<string>();
   const [placement, setPlacement] = useState<TankPlacement>();
-  const { ui, dpr } = usePixelScale();
+  const { ui, dpr, cols, rows } = usePixelScale();
   /**
    * The hood's height in UI pixels: the tank leaves this much room above it.
    * Measured whenever the hood appears or changes size (it wraps on phones).
@@ -207,7 +208,7 @@ export function TankScreen({ active, market, onAdd, onChangeColours, onSettings 
   /** The panel's place while it's being dragged. */
   const [panelDrag, setPanelDrag] = useState<{ left: number; top: number }>();
   const lastTitleTap = useRef(0);
-  /** The details panel's size in UI pixels, to keep it inside the tank. */
+  /** The details panel's size in UI pixels, to keep it inside the window. */
   const [panelSize, setPanelSize] = useState({ w: 0, h: 0 });
   const panelObserver = useRef<ResizeObserver>(undefined);
   const panelRef = useCallback((node: HTMLDivElement | null) => {
@@ -223,6 +224,32 @@ export function TankScreen({ active, market, onAdd, onChangeColours, onSettings 
     measure();
     panelObserver.current = new ResizeObserver(measure);
     panelObserver.current.observe(node);
+  }, []);
+  /**
+   * The panel can go anywhere in the window, so it's drawn in the pixel root
+   * (outside the tank's clipping). `x`, `y`: where the tank slot, whose
+   * coordinates the tank's placement uses, sits in the root, in UI pixels.
+   */
+  const [origin, setOrigin] = useState<{ root: HTMLElement; x: number; y: number }>();
+  const originObserver = useRef<ResizeObserver>(undefined);
+  const originRef = useCallback((node: HTMLDivElement | null) => {
+    originObserver.current?.disconnect();
+    const root = node?.closest<HTMLElement>('.px-root');
+    const slot = node?.parentElement;
+    if (!node || !root || !slot) return;
+    const measure = () => {
+      // Screen rectangles are scaled by the root's transform; this undoes it.
+      const r = root.getBoundingClientRect();
+      const scale = r.width / root.offsetWidth || 1;
+      const a = node.getBoundingClientRect();
+      const x = Math.round((a.left - r.left) / scale);
+      const y = Math.round((a.top - r.top) / scale);
+      setOrigin((o) => (o?.root === root && o.x === x && o.y === y ? o : { root, x, y }));
+    };
+    measure();
+    originObserver.current = new ResizeObserver(measure);
+    originObserver.current.observe(slot);
+    originObserver.current.observe(root);
   }, []);
   const labels = localLabels ?? settings?.tankLabels ?? DEFAULT_TANK_LABELS;
   const setLabels = (next: TankLabels) => {
@@ -487,14 +514,16 @@ export function TankScreen({ active, market, onAdd, onChangeColours, onSettings 
     w: placement.width,
     h: placement.height,
   };
+  /** The whole window, in the tank slot's coordinates: where the panel may go. */
+  const windowBox = origin && { x: -origin.x, y: -origin.y, w: cols, h: rows };
   const panelAt =
     panelDrag ??
     (tankBox
-      ? placeSpot(resolveSpot(spots, spotKeys, narrowSlot), tankBox, panelSize)
+      ? placeSpot(resolveSpot(spots, spotKeys, narrowSlot), tankBox, panelSize, windowBox)
       : { left: SPOT_MARGIN, top: SPOT_MARGIN });
   const detailsAt = {
-    left: `calc(var(--sf-px) * ${panelAt.left})`,
-    top: `calc(var(--sf-px) * ${panelAt.top})`,
+    left: `calc(var(--sf-px) * ${panelAt.left + (origin?.x ?? 0)})`,
+    top: `calc(var(--sf-px) * ${panelAt.top + (origin?.y ?? 0)})`,
   };
   const savePanelSpot = (spot: PanelSpot) => {
     const next = withSpot(spots, spotKeys, spot);
@@ -509,6 +538,7 @@ export function TankScreen({ active, market, onAdd, onChangeColours, onSettings 
     const target = e.currentTarget;
     target.setPointerCapture(e.pointerId);
     const box = tankBox;
+    const bounds = windowBox ?? tankBox;
     const size = panelSize;
     const startX = e.clientX;
     const startY = e.clientY;
@@ -521,7 +551,7 @@ export function TankScreen({ active, market, onAdd, onChangeColours, onSettings 
       const dy = (ev.clientY - startY) / (ui / dpr);
       if (!moved && Math.hypot(dx, dy) < 3) return;
       moved = true;
-      last = clampInto(from.left + dx, from.top + dy, box, size);
+      last = clampInto(from.left + dx, from.top + dy, bounds, size);
       setPanelDrag(last);
     };
     const onUp = () => {
@@ -790,37 +820,42 @@ export function TankScreen({ active, market, onAdd, onChangeColours, onSettings 
             onReorder={home ? reorderByKey : undefined}
           />
         </div>
-        {(summary || selected) && (
-          <div
-            ref={panelRef}
-            className="details-anchor"
-            style={detailsAt}
-            onPointerDown={onPanelPointerDown}
-          >
-            {summary && (
-              <GroupDetails
-                summary={summary}
-                onOpen={groupPen && (() => setView({ ...view, pens: [groupPen.id] }))}
-                onEdit={groupPen && (() => setDialog({ kind: 'edit-pen', pen: groupPen }))}
-                onClose={() => selectGroup(undefined)}
-              />
-            )}
+        <div ref={originRef} className="details-origin" />
+        {active &&
+          origin &&
+          (summary || selected) &&
+          createPortal(
+            <div
+              ref={panelRef}
+              className="details-anchor"
+              style={detailsAt}
+              onPointerDown={onPanelPointerDown}
+            >
+              {summary && (
+                <GroupDetails
+                  summary={summary}
+                  onOpen={groupPen && (() => setView({ ...view, pens: [groupPen.id] }))}
+                  onEdit={groupPen && (() => setDialog({ kind: 'edit-pen', pen: groupPen }))}
+                  onClose={() => selectGroup(undefined)}
+                />
+              )}
 
-            {selected && (
-              <FishDetails
-                fish={selected}
-                penName={home ? undefined : pens?.find((p) => p.id === selected.penId)?.name}
-                homeCurrency={homeCurrency}
-                closest={kin.closest.get(selected.symbol)}
-                onChangeColours={() => onChangeColours(selected.id)}
-                onMove={() => setDialog({ kind: 'move', holdingId: selected.id })}
-                onFeed={sleeping.has(selected.id) ? undefined : () => feed([selected.id])}
-                fed={visitedOn(selected.bond, today)}
-                onClose={() => setSelectedId(undefined)}
-              />
-            )}
-          </div>
-        )}
+              {selected && (
+                <FishDetails
+                  fish={selected}
+                  penName={home ? undefined : pens?.find((p) => p.id === selected.penId)?.name}
+                  homeCurrency={homeCurrency}
+                  closest={kin.closest.get(selected.symbol)}
+                  onChangeColours={() => onChangeColours(selected.id)}
+                  onMove={() => setDialog({ kind: 'move', holdingId: selected.id })}
+                  onFeed={sleeping.has(selected.id) ? undefined : () => feed([selected.id])}
+                  fed={visitedOn(selected.bond, today)}
+                  onClose={() => setSelectedId(undefined)}
+                />
+              )}
+            </div>,
+            origin.root,
+          )}
       </Tank>
 
       {holdings?.length === 0 && <EmptyTank onAdd={onAdd} />}

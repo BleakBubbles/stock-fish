@@ -71,7 +71,7 @@ describe('placing', () => {
     expect(placeSpot({ corner: 'br', x: 4, y: 4 }, tank, panel)).toEqual({ left: 206, top: 156 });
   });
 
-  it('keeps the panel inside the tank', () => {
+  it('keeps the panel inside the bounds (the window, or the tank by default)', () => {
     expect(placeSpot({ corner: 'tl', x: 500, y: 500 }, tank, panel)).toEqual({
       left: 210,
       top: 160,
@@ -88,5 +88,19 @@ describe('placing', () => {
     // A bigger tank: still 10 pixels from its bottom-right corner.
     expect(placeSpot(spot, { ...tank, w: 400, h: 300 }, panel)).toEqual({ left: 300, top: 250 });
     expect(spotAt(20, 30, tank, panel)).toEqual({ corner: 'tl', x: 10, y: 10 });
+  });
+
+  it('lets the panel sit outside the tank, within the window', () => {
+    const window = { x: 0, y: -20, w: 400, h: 300 };
+    // Dropped left of the tank and above it (over the header).
+    const spot = spotAt(0, -15, tank, panel);
+    expect(spot).toEqual({ corner: 'tl', x: -10, y: -35 });
+    expect(validSpot(spot)).toEqual(spot);
+    expect(placeSpot(spot, tank, panel, window)).toEqual({ left: 0, top: -15 });
+    // Never past the window's edge.
+    expect(placeSpot({ corner: 'tl', x: -50, y: -90 }, tank, panel, window)).toEqual({
+      left: 0,
+      top: -20,
+    });
   });
 });

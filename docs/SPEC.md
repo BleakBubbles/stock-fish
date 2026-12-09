@@ -43,6 +43,9 @@ A sad fish always means "unusual for this one," not just "red."
   close up; adding fish zooms out. Fish swim proportionally slower in art pixels when zoomed. Labels
   and mood badges grow with the fish, but never below the UI's text size, and stack with their fish:
   a fish in front covers the fish behind and its labels. On phones held upright, details sit over the tank's bottom.
+  Dragged by its title, the details panel can go anywhere in the window (beside the tank, over the
+  header), kept fully on screen and measured from the tank's nearest corner; double-tap the title
+  to put it back.
 - **Tap for numbers:** ticker, % change and $ change, so the app fully replaces a price board.
   A range bar under the mood shows why: a band for a calm day, ticks where strong moves begin, and
   a marker for today, with the typical day's size (±σ) written under it.

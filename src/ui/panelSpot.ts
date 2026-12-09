@@ -1,5 +1,8 @@
 /**
- * Where the details panel sits over the tank. The user drags it by its title,
+ * Where the details panel sits: over the tank by default, but the user can
+ * drag it by its title anywhere in the window (beside the tank, over the
+ * header). The spot is measured from the tank's nearest corner, so a panel
+ * beside the tank stays beside it as the window resizes,
  * and the spot is kept: per screen size (narrow or wide), then per grouping in
  * an overview, or per sort in a single pen. Each level inherits the spot of
  * the level above until the user moves the panel there, and a move also
@@ -44,9 +47,7 @@ export function validSpot(value: unknown): PanelSpot | undefined {
   return v &&
     CORNERS.includes(v.corner as PanelSpot['corner']) &&
     Number.isInteger(v.x) &&
-    Number.isInteger(v.y) &&
-    (v.x ?? -1) >= 0 &&
-    (v.y ?? -1) >= 0
+    Number.isInteger(v.y)
     ? { corner: v.corner as PanelSpot['corner'], x: v.x as number, y: v.y as number }
     : undefined;
 }
@@ -65,19 +66,21 @@ export function resolveSpot(
 }
 
 /**
- * The panel's top-left corner for a spot, in whole UI pixels, kept inside
- * `box` (the tank). A panel bigger than the tank keeps its top-left in view.
+ * The panel's top-left corner for a spot measured from `box` (the tank), in
+ * whole UI pixels, kept inside `bounds` (the window). A panel bigger than the
+ * window keeps its top-left in view.
  */
 export function placeSpot(
   spot: PanelSpot,
   box: Box,
   panel: { w: number; h: number },
+  bounds: Box = box,
 ): { left: number; top: number } {
   const right = spot.corner === 'tr' || spot.corner === 'br';
   const bottom = spot.corner === 'bl' || spot.corner === 'br';
   const left = right ? box.x + box.w - spot.x - panel.w : box.x + spot.x;
   const top = bottom ? box.y + box.h - spot.y - panel.h : box.y + spot.y;
-  return clampInto(left, top, box, panel);
+  return clampInto(left, top, bounds, panel);
 }
 
 /** A top-left position pulled inside `box`, in whole UI pixels. */
@@ -97,7 +100,8 @@ export function clampInto(
 
 /**
  * The spot for a panel placed at `left`, `top`: measured from the tank corner
- * it's nearest to, so it stays there when the tank grows or shrinks.
+ * it's nearest to, so it stays there when the tank grows or shrinks. Outside
+ * the tank the distances are negative.
  */
 export function spotAt(
   left: number,
@@ -105,14 +109,13 @@ export function spotAt(
   box: Box,
   panel: { w: number; h: number },
 ): PanelSpot {
-  const p = clampInto(left, top, box, panel);
-  const right = p.left + panel.w / 2 > box.x + box.w / 2;
-  const bottom = p.top + panel.h / 2 > box.y + box.h / 2;
+  const right = left + panel.w / 2 > box.x + box.w / 2;
+  const bottom = top + panel.h / 2 > box.y + box.h / 2;
   const corner = `${bottom ? 'b' : 't'}${right ? 'r' : 'l'}` as PanelSpot['corner'];
   return {
     corner,
-    x: Math.max(0, Math.round(right ? box.x + box.w - p.left - panel.w : p.left - box.x)),
-    y: Math.max(0, Math.round(bottom ? box.y + box.h - p.top - panel.h : p.top - box.y)),
+    x: Math.round(right ? box.x + box.w - left - panel.w : left - box.x),
+    y: Math.round(bottom ? box.y + box.h - top - panel.h : top - box.y),
   };
 }
 
