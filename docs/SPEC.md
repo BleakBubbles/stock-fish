@@ -201,7 +201,7 @@ Pearson correlation over the days two holdings share (at least 20) and average-l
 hierarchical clustering, merging groups while their members average 0.5 or more. Each group is
 named after its biggest holding ("AAPL & 3 more"); holdings that join no one are "On their own",
 and those with under 15 days of history "Too new to tell". The group panel says how closely its
-members move together, and a fish's details say which shown holding it moves most with. Markets
+members move together, and a fish's details say which shown holding it moves most with (only from "Somewhat", 0.4, up). Markets
 in different time zones close at different times, so they look less related than they are.
 
 **Sort by** orders the patches, top-left first like reading a price board, and the groups by the

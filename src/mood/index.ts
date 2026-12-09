@@ -24,6 +24,7 @@ export {
 export {
   type Kinship,
   MIN_FOR_MARKET,
+  SHOW_TOGETHER,
   TOGETHER,
   averageLinkage,
   correlation,

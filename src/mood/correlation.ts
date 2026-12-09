@@ -227,6 +227,9 @@ export function kinship(
   return { groups, alone, unknown, closest };
 }
 
+/** Weaker than this ("Loosely", "Hardly"), the details panel doesn't name a partner. */
+export const SHOW_TOGETHER = 0.4;
+
 /** How closely a correlation says two holdings move together, in words. */
 export function togetherWords(correlation: number): string {
   if (correlation >= 0.8) return 'Very closely';

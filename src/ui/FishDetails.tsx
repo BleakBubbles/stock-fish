@@ -1,5 +1,5 @@
 import { MAX_HEARTS, goldHearts, hearts } from '../care/bond';
-import { togetherWords } from '../mood';
+import { SHOW_TOGETHER, togetherWords } from '../mood';
 import { MIN_RETURNS } from '../mood/volatility';
 import type { Mood } from '../mood/types';
 import type { FishView } from '../tank/model';
@@ -170,6 +170,7 @@ export function FishDetails({
             )}
             {closest &&
               closest.symbol !== fish.symbol &&
+              closest.correlation >= SHOW_TOGETHER &&
               row(
                 'Moves',
                 `${togetherWords(closest.correlation)} with ${closest.symbol} (${closest.correlation.toFixed(2)})`,
