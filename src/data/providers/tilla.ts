@@ -163,3 +163,28 @@ export function createTillaProvider(options: TillaOptions): MarketDataProvider {
     },
   };
 }
+
+/** TILLA's terms, which getting a key agrees to. */
+export const TILLA_TERMS_URL = 'https://tillacrypto.com/#d-terms';
+
+/**
+ * A new free key from POST /v1/demo_key: no account, one per person a day.
+ * Only on the user's tap, since it agrees to TILLA's terms for them.
+ */
+export async function requestTillaKey(
+  doFetch: typeof globalThis.fetch = globalThis.fetch.bind(globalThis),
+): Promise<string> {
+  let response: Response;
+  try {
+    response = await doFetch(`${BASE_URL}/v1/demo_key`, { method: 'POST' });
+  } catch (e) {
+    throw new ProviderError('network', `Could not reach TILLA: ${(e as Error).message}`);
+  }
+  const body = (await response.json().catch(() => undefined)) as
+    { key?: unknown; error?: unknown } | undefined;
+  if (response.ok && typeof body?.key === 'string' && body.key) return body.key;
+  const message =
+    typeof body?.error === 'string' ? body.error : `TILLA gave no key (HTTP ${response.status})`;
+  // 'unknown' shows TILLA's own reason (such as one key a day), not "try again in a minute".
+  throw new ProviderError('unknown', message);
+}

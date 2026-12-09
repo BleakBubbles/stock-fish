@@ -222,7 +222,7 @@ export const REGROUP_SPEEDS: readonly RegroupSpeed[] = ['slow', 'normal', 'fast'
 
 export type UpColour = 'green' | 'red';
 
-export const DEFAULT_SETTINGS: Settings = { provider: 'twelvedata', apiKeys: {} };
+export const DEFAULT_SETTINGS: Settings = { provider: 'tilla', apiKeys: {} };
 
 export const DEFAULT_PEN_NAME = 'My tank';
 

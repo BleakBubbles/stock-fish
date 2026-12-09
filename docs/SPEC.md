@@ -289,14 +289,18 @@ account and the app is just a client.
   refreshing every 15 minutes at most and every 6 hours at least (`refreshPlan` in
   `src/data/refresh.ts`). Settings shows their pace, and warns when the holdings need more than
   the cap.
-- **Provider interface** (`getQuote`, `getDailyHistory`), Twelve Data as default, a mock adapter
+- **Provider interface** (`getQuote`, `getDailyHistory`), TILLA as default (since 2026-12-09), a mock adapter
   for development; at least one TSX-capable provider should be supported eventually.
 - **TILLA** (`tilla`, added 2026-12-06): free key with no account, 100 requests a minute and
   10,000 a day, but only 30 days of history (about 20 daily bars), which is why moods need 15
   returns rather than 20. US stocks and funds (Alpaca's data: whole-market daily bars, IEX
   1-minute bars for about 2,300 of the larger names) and crypto against USD (Binance's USDT
   pairs). Today's price is the newest 1-minute bar; names without them update after the close.
-  No forex holdings, no profiles. Its licence forbids passing its data on, so it stays
+  No forex holdings, no profiles. Free keys don't expire (a key from 2026-12-06 still worked three
+  days later). One tap gets one: with no key, the tank's hood offers "Get free prices" (and
+  Settings "Get a free key"), which calls `POST /v1/demo_key` and switches to TILLA. Never
+  automatic: getting a key agrees to TILLA's terms, linked beside the button, and the app
+  contacts no one until the user chooses a source. Its licence forbids passing its data on, so it stays
   bring-your-own-key like the others. The refresh schedule still plans for Twelve Data's 800 a
   day.
 - **CORS:** Twelve Data (checked 2026-11-17) and TILLA (2026-12-06) allow browser requests, so

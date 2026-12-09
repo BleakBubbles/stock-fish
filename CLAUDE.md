@@ -32,8 +32,8 @@ market data provider blocks browser requests (CORS).
      getProfile?(symbol: string): Promise<{ sector?: string; name?: string }>;
    }
    ```
-   Adapters: `twelvedata` (default), `tilla` (US stocks and crypto, free 30 days of history) and
-   `mock` (fixture data for tests and offline development).
+   Adapters: `tilla` (default: US stocks and crypto, free 30 days of history), `twelvedata` (most
+   markets) and `mock` (fixture data for tests and offline development).
 2. **Bring your own key.** Each user enters their own free API key. It is stored only in the
    browser and sent only to the provider (or the stateless relay, if one is needed). The app never
    operates a server that serves price data.

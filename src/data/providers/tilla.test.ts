@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTillaProvider } from './tilla';
+import { createTillaProvider, requestTillaKey } from './tilla';
 import type { Throttle } from './throttle';
 import { ProviderError } from './types';
 
@@ -99,5 +99,26 @@ describe('tilla provider', () => {
     );
     expect(await p.getExchangeRate?.('USD', 'CAD')).toMatchObject({ rate: 1.25 });
     expect((await p.getExchangeRate?.('CAD', 'USD'))?.rate).toBeCloseTo(0.8, 12);
+  });
+});
+
+describe('requestTillaKey', () => {
+  it('posts for a new key and returns it', async () => {
+    const seen: { url: URL; key: string | null }[] = [];
+    const key = await requestTillaKey(
+      fakeFetch(() => ({ body: { have: false, key: 'tk_live_x', tier: 'free' } }), seen),
+    );
+    expect(key).toBe('tk_live_x');
+    expect(seen[0]?.url.pathname).toBe('/v1/demo_key');
+  });
+
+  it('fails plainly when no key comes back', async () => {
+    const refused = requestTillaKey(
+      fakeFetch(() => ({ status: 429, body: { error: 'one a day' } })),
+    );
+    await expect(refused).rejects.toMatchObject({ kind: 'unknown', message: 'one a day' });
+    await expect(
+      requestTillaKey(fakeFetch(() => ({ body: { have: true } }))),
+    ).rejects.toBeInstanceOf(ProviderError);
   });
 });

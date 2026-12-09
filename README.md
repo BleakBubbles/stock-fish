@@ -17,9 +17,9 @@ To try it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open the
 it prints. Over plain http on a LAN, browsers don't offer installing the app; that needs HTTPS (or
 localhost).
 
-In the app, open **Settings**, choose **Twelve Data** and paste a free key from
-[twelvedata.com](https://twelvedata.com/pricing), choose **TILLA** with a free key from
-[tillacrypto.com](https://tillacrypto.com/) (US stocks and crypto), or choose **Demo data**. On an empty tank,
+In the app, add a shark and tap **Get free prices** for a free [TILLA](https://tillacrypto.com/)
+key (US stocks and crypto). For other markets, open **Settings**, choose **Twelve Data** and paste
+a free key from [twelvedata.com](https://twelvedata.com/pricing), or choose **Demo data**. On an empty tank,
 **Load sample tank** adds sample tickers to try things out.
 
 ## Project docs

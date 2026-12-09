@@ -20,6 +20,7 @@ import {
   type TankView,
 } from '../data/model';
 import { SAMPLE_TANK_CSV, importHoldingsCsv } from '../data/importCsv';
+import { TILLA_TERMS_URL, describeProviderError, requestTillaKey } from '../data/providers';
 import { repo, useHoldings, usePens, useProfiles, useSettings } from '../data/store';
 import {
   type MarketStatus,
@@ -58,6 +59,7 @@ import { formatChangeRatio, formatMoney } from './format';
 import { PenBar } from './PenBar';
 import { MoveDialog, PenDialog } from './PenDialogs';
 import { PixelButton } from './pixel/PixelButton';
+import { PixelLink } from './pixel/blocks';
 import { PixelText } from './pixel/PixelText';
 import { type IconName, PixelIcon } from './pixel/PixelIcon';
 import { TONE_COLOUR } from './pixel/tones';
@@ -1006,7 +1008,7 @@ function EmptyTank({ onAdd }: { onAdd: () => void }) {
         wrap={wrap}
       />
       <PixelText
-        text="Prices need a free market data key (in Settings). The sample works with demo data too."
+        text="Prices are free: once your sharks are in, one tap turns them on. The sample works with demo data too."
         tone="textMuted"
         wrap={wrap}
       />
@@ -1041,6 +1043,45 @@ function EmptyPen({ name }: { name: string }) {
   );
 }
 
+/**
+ * No key yet: one tap gets a free TILLA key and switches to it. Only on the
+ * tap, since getting a key agrees to TILLA's terms (linked beside it).
+ */
+function FreePrices({ onSettings }: { onSettings: () => void }) {
+  const [state, setState] = useState<'idle' | 'busy' | { error: string }>('idle');
+  async function start() {
+    setState('busy');
+    try {
+      const key = await requestTillaKey();
+      const { apiKeys } = await repo.getSettings();
+      await repo.saveSettings({ provider: 'tilla', apiKeys: { ...apiKeys, tilla: key } });
+    } catch (e) {
+      setState({ error: describeProviderError(e) });
+    }
+  }
+  if (typeof state === 'object') {
+    return (
+      <>
+        <PixelText text={`No free key: ${state.error}`} tone="warning" />
+        <PixelButton label="Settings" icon="settings" onClick={onSettings} />
+      </>
+    );
+  }
+  return (
+    <>
+      <PixelText text="No prices yet." tone="warning" />
+      <PixelButton
+        label={state === 'busy' ? 'Getting prices…' : 'Get free prices'}
+        aria-label="Get free prices from TILLA (agrees to TILLA's terms)"
+        primary
+        disabled={state === 'busy'}
+        onClick={() => void start()}
+      />
+      <PixelLink href={TILLA_TERMS_URL} text="TILLA terms" />
+    </>
+  );
+}
+
 function MarketMessage({
   market,
   hasFish,
@@ -1051,14 +1092,7 @@ function MarketMessage({
   onSettings: () => void;
 }) {
   if (!hasFish) return null;
-  if (market.state === 'no-provider') {
-    return (
-      <>
-        <PixelText text="Add a market data key to see today's moods." tone="warning" />
-        <PixelButton label="Settings" icon="settings" onClick={onSettings} />
-      </>
-    );
-  }
+  if (market.state === 'no-provider') return <FreePrices onSettings={onSettings} />;
   if (market.state === 'updating') return <PixelText text="Updating prices…" tone="textMuted" />;
   if (market.stop === 'auth') {
     return (

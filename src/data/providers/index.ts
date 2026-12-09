@@ -5,6 +5,7 @@ import { createTwelveDataProvider } from './twelvedata';
 import { type MarketDataProvider, ProviderError } from './types';
 
 export * from './types';
+export { TILLA_TERMS_URL, requestTillaKey } from './tilla';
 
 export interface ProviderInfo {
   id: ProviderId;
@@ -18,18 +19,17 @@ export interface ProviderInfo {
 
 export const PROVIDERS: readonly ProviderInfo[] = [
   {
+    id: 'tilla',
+    name: 'TILLA',
+    needsKey: true,
+    plan: 'Free plan: 10,000 requests a day and 30 days of history. US stocks and funds, and crypto against USD.',
+  },
+  {
     id: 'twelvedata',
     name: 'Twelve Data',
     needsKey: true,
     keyUrl: 'https://twelvedata.com/pricing',
     plan: 'Free plan: 800 requests a day. Covers most stock markets, currencies and crypto.',
-  },
-  {
-    id: 'tilla',
-    name: 'TILLA',
-    needsKey: true,
-    keyUrl: 'https://tillacrypto.com/',
-    plan: 'Free plan: 10,000 requests a day and 30 days of history. US stocks and funds, and crypto against USD.',
   },
   { id: 'mock', name: 'Demo data (offline, made up)', needsKey: false },
 ];

@@ -119,7 +119,7 @@ describe('names, notes and bond', () => {
 
 describe('settings', () => {
   it('defaults and merges', async () => {
-    expect((await repo.getSettings()).provider).toBe('twelvedata');
+    expect((await repo.getSettings()).provider).toBe('tilla');
     await repo.saveSettings({ apiKeys: { twelvedata: 'k' } });
     await repo.saveSettings({ provider: 'mock' });
     expect(await repo.getSettings()).toEqual({ provider: 'mock', apiKeys: { twelvedata: 'k' } });

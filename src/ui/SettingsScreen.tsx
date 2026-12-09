@@ -10,7 +10,10 @@ import {
 import {
   PROVIDERS,
   type KeyTestResult,
+  TILLA_TERMS_URL,
+  describeProviderError,
   providerFromSettings,
+  requestTillaKey,
   testProvider,
 } from '../data/providers';
 import { normalizeCurrency } from '../data/currency';
@@ -81,6 +84,19 @@ function MarketDataSettings({ settings }: { settings: Settings }) {
     setSaved(true);
   }
 
+  /** A free TILLA key, filled in (saved with Save). Agrees to TILLA's terms, linked beside it. */
+  async function getTillaKey() {
+    setTest('running');
+    try {
+      const key = await requestTillaKey();
+      setKeys({ ...keys, tilla: key });
+      setSaved(false);
+      setTest({ ok: true, detail: 'Got a free key. Save to use it.' });
+    } catch (e) {
+      setTest({ ok: false, detail: describeProviderError(e) });
+    }
+  }
+
   async function runTest() {
     const p = providerFromSettings(draft);
     if (!p) return setTest({ ok: false, detail: 'Enter a key first.' });
@@ -124,10 +140,22 @@ function MarketDataSettings({ settings }: { settings: Settings }) {
               />
             </div>
           </PixelField>
-          {info?.keyUrl && (
+          {provider === 'tilla' ? (
             <div className="px-row">
-              <PixelLink href={info.keyUrl} text="Get a free key" />
+              <PixelButton
+                label="Get a free key"
+                aria-label="Get a free key (agrees to TILLA's terms)"
+                disabled={test === 'running'}
+                onClick={() => void getTillaKey()}
+              />
+              <PixelLink href={TILLA_TERMS_URL} text="TILLA terms" />
             </div>
+          ) : (
+            info?.keyUrl && (
+              <div className="px-row">
+                <PixelLink href={info.keyUrl} text="Get a free key" />
+              </div>
+            )
           )}
           <PixelParagraph
             text={`It stays in this browser and goes only to ${info?.name ?? 'the provider'}. ${info?.plan ?? ''}`}
