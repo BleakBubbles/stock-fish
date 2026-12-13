@@ -1,7 +1,9 @@
 # Response headers for Cloudflare static assets (https://developers.cloudflare.com/workers/static-assets/headers/).
 #
-# The Content Security Policy lets the page talk only to itself and Twelve Data, so even injected
-# script couldn't send the user's API key (kept in this browser) anywhere else.
+# The Content Security Policy lets the page talk only to itself, the market data providers and
+# Flooper, so injected script couldn't send the user's API key (kept in this browser) anywhere else.
+# - flooper.app: the feedback button (index.html). Its script runs with full access to the page,
+#   saved keys included, so it is trusted like our own code.
 # - style-src 'unsafe-inline': React sets pixel sizes with style attributes.
 # - worker-src blob: and img-src blob: data:: PixiJS decodes textures in a worker made from a blob.
 # - connect-src data:: the sprite atlas is inlined as a data: URL, which PixiJS loads with fetch
@@ -9,7 +11,7 @@
 # Keep this in sync with src/data/providers when adding a market data provider.
 
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: https://api.twelvedata.com; worker-src 'self' blob:; manifest-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://flooper.app/sdk/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: https://api.tillacrypto.com https://api.twelvedata.com https://flooper.app/api/; worker-src 'self' blob:; manifest-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()

@@ -52,7 +52,7 @@ export function SettingsScreen() {
         <PixelParagraph text="Not investment advice." tone="warning" />
         <PixelParagraph text="Bullish Sharks only shows prices, for fun. It never trades and never says what to buy or sell." />
         <PixelParagraph
-          text="Your sharks and key stay in this browser. Clearing site data empties the tank, so export a backup now and then."
+          text="Your sharks and key are saved only in this browser. The feedback button is run by Flooper: notes you send go to them, with your browser details and the text of anything you point at. Clearing site data empties the tank, so export a backup now and then."
           tone="textMuted"
         />
       </div>

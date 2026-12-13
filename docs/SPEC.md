@@ -309,6 +309,8 @@ account and the app is just a client.
 - **CORS:** Twelve Data (checked 2026-11-17) and TILLA (2026-12-06) allow browser requests, so
   no relay is needed for them. Other providers still need checking; if one is blocked, add a stateless relay that forwards
   the user's request with their key and stores nothing.
+- **Feedback:** a third-party button (Flooper, the script in `index.html`). Its script can read
+  the whole page, saved keys included, so `public/_headers` allows it and nothing else from outside.
 - **Sectors:** Twelve Data's company profile (sector) is paid-only. The app ships a public-domain
   table of S&P 500 sectors plus common funds; for anything else the user picks the fish's family
   when adding it, and can change it later.
