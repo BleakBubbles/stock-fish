@@ -310,7 +310,8 @@ account and the app is just a client.
   no relay is needed for them. Other providers still need checking; if one is blocked, add a stateless relay that forwards
   the user's request with their key and stores nothing.
 - **Feedback:** a third-party button (Flooper, the script in `index.html`). Its script can read
-  the whole page, saved keys included, so `public/_headers` allows it and nothing else from outside.
+  the whole page, saved keys included, so it is pinned to one version (1.0.1) and checked by hash,
+  and `public/_headers` allows that file and nothing else from outside.
 - **Sectors:** Twelve Data's company profile (sector) is paid-only. The app ships a public-domain
   table of S&P 500 sectors plus common funds; for anything else the user picks the fish's family
   when adding it, and can change it later.

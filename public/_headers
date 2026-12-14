@@ -3,7 +3,9 @@
 # The Content Security Policy lets the page talk only to itself, the market data providers and
 # Flooper, so injected script couldn't send the user's API key (kept in this browser) anywhere else.
 # - flooper.app: the feedback button (index.html). Its script runs with full access to the page,
-#   saved keys included, so it is trusted like our own code.
+#   saved keys included, so it is pinned to one version by hash. To update, change the version here
+#   and the version and hash in index.html (https://flooper.app/llms.txt lists them). Don't add the
+#   style hash it suggests: a hash makes browsers ignore 'unsafe-inline'.
 # - style-src 'unsafe-inline': React sets pixel sizes with style attributes.
 # - worker-src blob: and img-src blob: data:: PixiJS decodes textures in a worker made from a blob.
 # - connect-src data:: the sprite atlas is inlined as a data: URL, which PixiJS loads with fetch
@@ -11,7 +13,7 @@
 # Keep this in sync with src/data/providers when adding a market data provider.
 
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://flooper.app/sdk/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: https://api.tillacrypto.com https://api.twelvedata.com https://flooper.app/api/; worker-src 'self' blob:; manifest-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://flooper.app/v/1.0.1/flooper.js; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: https://api.tillacrypto.com https://api.twelvedata.com https://flooper.app/api/v1/ingest/pk_q0a1h7vj37n40nm5ttbhac87/; worker-src 'self' blob:; manifest-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
